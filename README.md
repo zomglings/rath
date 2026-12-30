@@ -258,10 +258,12 @@ under a retained artifact root.
     (checkpointed turns included on `--resume`). Programmatic callers get the
     same aggregate as `result.usage` from `runBarbarianReview` — exported from
     `@zomglings/rath`, alongside `totalUsage` for summing a checkpoint
-    transcript yourself. A zero cost is annotated: with non-zero tokens the
-    model resolved with all-zero pricing (a genuinely free model and one with
-    unknown pricing — dynamic-priced auto-routers — are indistinguishable
-    here); with zero tokens the provider reported no usage.
+    transcript yourself. If any cost component carries a negative pricing
+    sentinel, `usage.hasUnpricedCost` is true and `usage.cost.total` is only
+    the priced subtotal. Check this flag before enforcing a spend cap.
+    A missing flag does not guarantee complete pricing. Zero rates alone
+    cannot distinguish a free model from a missing price, and providers
+    may omit usage entirely.
 - **Checkpointing.** After every turn the review writes its transcript and
     range to `<artifact-root>/checkpoint.json` (the artifact path printed on
     stderr). Horde mode additionally stores each attack transcript, steering

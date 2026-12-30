@@ -16,7 +16,6 @@ import {
   type Message,
   type SimpleStreamOptions,
   streamSimple,
-  type Usage,
 } from "@earendil-works/pi-ai/compat";
 import { Type } from "typebox";
 import {
@@ -34,6 +33,7 @@ import {
   barbarianWorktreeAddArgs,
   createSyntheticTarget,
   hasChanges,
+  type ReviewUsage,
   repoRoot,
   resolveSource,
   systemMessage,
@@ -1285,7 +1285,7 @@ export async function runBarbarianHordeReview(
   }
 }
 
-export function hordeCheckpointUsage(artifactRoot: string): Usage {
+export function hordeCheckpointUsage(artifactRoot: string): ReviewUsage {
   const checkpoint = loadHordeCheckpoint(artifactRoot);
   const records = loadAttacks(checkpoint);
   return totalUsage([

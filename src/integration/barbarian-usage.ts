@@ -100,6 +100,7 @@ async function main(): Promise<void> {
     ),
   ];
   const total = totalUsage(transcript);
+  assert.equal(total.hasUnpricedCost, undefined, "priced turns have no sentinel");
   assert.equal(total.input, 300, "input summed");
   assert.equal(total.output, 30, "output summed");
   assert.equal(total.cacheRead, 3000, "cacheRead summed");
@@ -151,7 +152,19 @@ async function main(): Promise<void> {
   assert.equal(sentinel.cost.output, 0, "negative output cost clamped");
   assert.equal(sentinel.cost.total, 0.05, "total is the sum of clamped components");
   assert.equal(sentinel.totalTokens, 220, "token counts unaffected by cost clamping");
-  log("Case 4 OK: negative pricing sentinels clamped to zero");
+  assert.equal(sentinel.hasUnpricedCost, true, "mixed spend is a subtotal");
+  for (const component of ["input", "output", "cacheRead", "cacheWrite"] as const) {
+    const cost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+    const turn = assistant(usage({ totalTokens: 1, cost }), "stop");
+    assert.equal(totalUsage([turn]).hasUnpricedCost, undefined, "zero alone is ambiguous");
+    cost[component] = -1;
+    cost.total = -1;
+    const unpriced = totalUsage([turn]);
+    assert.equal(unpriced.hasUnpricedCost, true, component);
+    assert.equal(unpriced.cost.total, 0);
+    assert.equal(totalUsage([turn, ...transcript]).hasUnpricedCost, true);
+  }
+  log("Case 4 OK: negative pricing sentinels flagged and excluded from the subtotal");
 
   // Case 5: the README-documented programmatic API is actually exported from
   // the package root (the only subpath package.json exposes).

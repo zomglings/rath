@@ -2,6 +2,7 @@ export {
   type BarbarianOptions,
   type BarbarianResult,
   hasCheckpoint,
+  type ReviewUsage,
   runBarbarianReview,
   totalUsage,
 } from "./agents/barbarian.js";
