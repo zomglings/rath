@@ -239,6 +239,11 @@ export interface BarbarianOptions {
   resume?: string;
 }
 
+export interface ReviewUsage extends Usage {
+  /** Present if a negative pricing sentinel was excluded from the cost subtotal. */
+  hasUnpricedCost?: true;
+}
+
 export interface BarbarianResult {
   repo: string;
   source: string;
@@ -264,7 +269,7 @@ export interface BarbarianResult {
    * model's pricing is unknown (e.g. dynamic-priced OpenRouter auto-routers),
    * or when the provider reports no usage.
    */
-  usage: Usage;
+  usage: ReviewUsage;
 }
 
 // git output is captured as raw bytes, never decoded as a string: patch bytes
@@ -480,8 +485,8 @@ export function createSyntheticTarget(repo: string, artifactRoot: string): strin
  * before the turn failed, and that spend is real. Non-assistant messages
  * carry no usage and contribute nothing.
  */
-export function totalUsage(messages: AgentMessage[]): Usage {
-  const total: Usage = {
+export function totalUsage(messages: AgentMessage[]): ReviewUsage {
+  const total: ReviewUsage = {
     input: 0,
     output: 0,
     cacheRead: 0,
@@ -516,7 +521,12 @@ export function totalUsage(messages: AgentMessage[]): Usage {
     // The total is re-derived from the clamped components (not clamped
     // independently) so it always equals their sum, even for a turn with
     // mixed priced and sentinel components.
-    const clamped = (cost: number): number => (cost > 0 ? cost : 0);
+    const clamped = (cost: number): number => {
+      if (cost < 0) {
+        total.hasUnpricedCost = true;
+      }
+      return cost > 0 ? cost : 0;
+    };
     const input = clamped(usage.cost.input);
     const output = clamped(usage.cost.output);
     const cacheRead = clamped(usage.cost.cacheRead);
